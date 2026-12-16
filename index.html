@@ -9,67 +9,89 @@
 <meta name="theme-color" content="#121214">
 <title>Hausaufgaben</title>
 <style>
-/* Feste Farben: 5 Grundtöne + Rot nur für Fehler. Fachfarben nur als Strich. */
-:root{color-scheme:dark;--bg:#121214;--k:#1b1b1e;--r:#2b2b2f;--t:#ececec;--g:#8a8a90;--rot:#ff8a7a}
+/* Feste Farben: 5 Grundtöne + Rot nur für Fehler. Fachfarben nur für den Fachnamen. */
+:root{color-scheme:dark;--bg:#121214;--k:#1b1b1e;--r:#2a2a2e;--t:#ececec;--g:#8a8a90;--rot:#ff8a7a}
 *{box-sizing:border-box}
 html{background:var(--bg)}
-body{margin:0;background:var(--bg);color:var(--t);font:17px/1.45 system-ui,-apple-system,sans-serif;
-  padding:calc(env(safe-area-inset-top) + 16px) 16px calc(32px + env(safe-area-inset-bottom))}
-main{max-width:720px;margin:0 auto}
-button{font:inherit;color:var(--t);background:none;border:1px solid var(--r);border-radius:8px;padding:6px 12px;min-height:40px;cursor:pointer}
-button.voll{border-color:var(--t)}
-.kopf{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-.kopf h1{flex:1;margin:0;font-size:26px;line-height:1.2}
-.kopf button{width:44px;height:44px;padding:0;font-size:22px}
-.unterkopf{display:flex;justify-content:space-between;color:var(--g);font-size:15px;margin-bottom:14px;min-height:22px}
-#status.fehler{color:var(--rot)}
-.seite{background:var(--k);border:1px solid var(--r);border-radius:12px;padding:6px 16px}
-.z{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:start;border-top:1px solid var(--r);padding:10px 0}
-.z:first-child{border-top:0}
-.z>b{font-size:15px;border-left:4px solid var(--c);padding-left:8px;line-height:1.3;margin-top:9px}
-.feld input.text{width:100%;font:inherit;font-family:"Noteworthy","Segoe Print","Comic Neue",system-ui,sans-serif;font-size:18px;
-  color:var(--t);background:none;border:0;padding:6px 0;outline:none}
-.feld input.text::placeholder{color:var(--g);opacity:.45}
-.feld input.text:focus{border-bottom:1px solid var(--g)}
-.z.nichts input.text{color:var(--g)}
-.z.fertig input.text{color:var(--g);text-decoration:line-through}
-.meta{font-size:14px;color:var(--g);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.meta input[type=date]{font:inherit;font-size:14px;color:var(--g);background:none;border:1px solid var(--r);border-radius:6px;padding:2px 6px;min-height:30px}
-.aktion{margin-top:3px}
-.aktion .leise{color:var(--g);font-size:14px;border-color:transparent}
-h2{font-size:15px;font-weight:600;color:var(--g);margin:26px 0 8px}
-.liste{background:var(--k);border:1px solid var(--r);border-radius:12px;padding:6px 16px}
-.liste .z{grid-template-columns:110px 1fr auto}
-.liste .txt{font-family:"Noteworthy","Segoe Print","Comic Neue",system-ui,sans-serif;font-size:18px;padding:6px 0 0}
-.leer{color:var(--g);font-size:15px;padding:10px 0;margin:0}
-.frei{text-align:center;padding:24px 0;color:var(--g)}
-.frei button{margin-top:12px}
-.unten{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
-select{font:inherit;color:var(--t);background:var(--bg);border:1px solid var(--r);border-radius:8px;padding:8px;min-height:40px}
-#einst{background:var(--k);border:1px solid var(--r);border-radius:12px;padding:16px;margin-bottom:14px}
-#einst p{margin:0 0 10px;font-size:15px}
-#einst input{width:100%;font:inherit;color:var(--t);background:var(--bg);border:1px solid var(--r);border-radius:8px;padding:10px;margin-bottom:10px}
-@media (max-width:520px){.z,.liste .z{grid-template-columns:86px 1fr auto}.z>b{font-size:14px}}
+body{margin:0;background:var(--bg);color:var(--t);font:17px/1.4 system-ui,-apple-system,sans-serif;
+  padding:calc(env(safe-area-inset-top) + 20px) 20px calc(32px + env(safe-area-inset-bottom));
+  -webkit-text-size-adjust:100%}
+main{max-width:680px;margin:0 auto}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+
+/* Kopf */
+.kopf{display:flex;align-items:flex-end;gap:4px;margin-bottom:22px}
+.kopf .datum{flex:1}
+.kopf h1{margin:0;font-size:34px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+.kopf p{margin:4px 0 0;color:var(--g);font-size:15px}
+.pfeil{width:44px;height:44px;display:grid;place-items:center;color:var(--g);border-radius:8px}
+.pfeil:active{background:var(--k)}
+.pfeil svg{width:22px;height:22px}
+#heute{color:var(--g);font-size:15px;padding:0 10px;height:44px}
+#status{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:var(--k);color:var(--g);font-size:14px;padding:6px 12px;border-radius:6px;transition:opacity .4s;opacity:0;pointer-events:none}
+#status.an{opacity:1}
+#status.fehler{color:var(--rot);opacity:1}
+
+/* Heftseite */
+.z{display:grid;grid-template-columns:118px 1fr auto;column-gap:12px;align-items:baseline;
+  padding:14px 0;border-bottom:1px solid var(--r)}
+.seite,.liste{background:var(--k);border-radius:14px;padding:0 18px}
+.seite .z:last-child,.liste .z:last-child{border-bottom:0}
+.fach{font-size:16px;font-weight:600;color:var(--t);justify-self:start;box-shadow:inset 0 -2px 0 var(--c);padding-bottom:2px}
+.text{width:100%;font:inherit;font-size:18px;color:var(--t);background:none;border:0;padding:0;outline:none;min-width:0}
+.text::placeholder{color:var(--g);opacity:.35}
+.z.nichts .text{color:var(--g)}
+.z.fertig .text{color:var(--g);text-decoration:line-through;text-decoration-thickness:1px}
+.meta{grid-column:2;font-size:14px;color:var(--g);margin-top:4px}
+.meta:empty{display:none}
+.bis{position:relative;display:inline-block}
+.bis input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;font-size:16px}
+.aktion{grid-row:1;grid-column:3;align-self:center}
+.leise{color:var(--g);font-size:15px;padding:6px 2px}
+.foto{display:inline-flex;align-items:center;gap:6px;font-size:15px;border:1px solid var(--r);border-radius:6px;padding:6px 10px}
+.foto:active{background:var(--k)}
+.foto svg{width:17px;height:17px}
+
+.frei,.leer{color:var(--g);font-size:16px;padding:18px 0;margin:0}
+
+h2{font-size:17px;font-weight:600;margin:36px 0 10px;display:flex;justify-content:space-between}
+h2 span{color:var(--g);font-weight:400;font-size:15px}
+.liste .text{white-space:normal}
+
+/* Fußzeile */
+.fuss{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:34px;color:var(--g);font-size:15px}
+.fuss button,.fuss select{color:var(--g);font:inherit;font-size:15px}
+.fuss select{appearance:none;-webkit-appearance:none;background:none;border:0;padding:0}
+
+#einst{border-top:1px solid var(--r);border-bottom:1px solid var(--r);padding:16px 0;margin-bottom:22px}
+#einst p{margin:0 0 12px;font-size:15px;color:var(--g)}
+#einst p b{color:var(--t)}
+#einst input{width:100%;font:inherit;font-size:16px;color:var(--t);background:var(--k);border:1px solid var(--r);border-radius:6px;padding:10px;margin-bottom:12px}
+#einst .knoepfe{display:flex;gap:18px;flex-wrap:wrap;font-size:15px}
+#einst .knoepfe button{color:var(--g)}
+#einst .knoepfe button.ok{color:var(--t);border:1px solid var(--r);border-radius:6px;padding:6px 12px}
+
+@media (max-width:520px){.z{grid-template-columns:92px 1fr auto}.fach{font-size:15px}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
   <div class="kopf">
-    <button id="zurueck" aria-label="Tag zurück">‹</button>
-    <h1 id="titel">Hausaufgaben</h1>
-    <button id="vor" aria-label="Tag vor">›</button>
+    <div class="datum"><h1 id="titel">&nbsp;</h1><p id="unter">&nbsp;</p></div>
+    <button id="heute" hidden>Heute</button>
+    <button class="pfeil" id="zurueck" aria-label="Tag zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="pfeil" id="vor" aria-label="Tag vor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
-  <div class="unterkopf"><span id="kw"></span><span id="status"></span></div>
 
   <section id="einst" hidden>
-    <p><b>Verbindung zu GitHub</b><br>Füge hier deinen Token ein (fängt mit <code>github_pat_</code> an).
-       Er wird nur auf diesem Gerät gespeichert.</p>
+    <p><b>Verbindung zu GitHub</b><br>Token einfügen (fängt mit github_pat_ an). Er bleibt nur auf diesem Gerät.</p>
     <form id="tokenForm">
       <input id="tokenFeld" type="password" autocomplete="off" placeholder="github_pat_…">
-      <div class="unten" style="margin-top:0">
-        <button class="voll" type="submit">Prüfen und speichern</button>
-        <button type="button" id="tokenWeg">Token vom Gerät löschen</button>
+      <div class="knoepfe">
+        <button class="ok" type="submit">Prüfen und speichern</button>
+        <button type="button" id="tokenWeg">Token löschen</button>
         <button type="button" id="einstZu">Schließen</button>
       </div>
     </form>
@@ -77,24 +99,26 @@ select{font:inherit;color:var(--t);background:var(--bg);border:1px solid var(--r
 
   <div class="seite" id="seite"></div>
 
-  <h2>Noch offen von anderen Tagen</h2>
+  <h2 id="offenKopf">Offen von anderen Tagen <span id="offenZahl"></span></h2>
   <div class="liste" id="offen"></div>
 
-  <div class="unten">
-    <select id="andererFach"></select>
-    <button id="heute">Zu heute</button>
+  <div class="fuss">
+    <select id="andererFach" aria-label="Anderes Fach"></select>
     <button id="freiKnopf">Kein Unterricht</button>
     <button id="einstAuf">Einstellungen</button>
   </div>
 </main>
+<div id="status"></div>
 <input type="file" id="foto" accept="image/*" capture="environment" hidden>
 
 <script>
 "use strict";
 const API = "https://api.github.com/repos/Nahol2021/hausaufgaben-daten/contents/";
 const TAGE = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const MONATE = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 const KURZ = ["So","Mo","Di","Mi","Do","Fr","Sa"];
 const NICHTS = ["-", "–", "—"];
+const KAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const $ = id => document.getElementById(id);
 
 const lies = (k, s) => { try { const v = localStorage.getItem(k); return v === null ? s : JSON.parse(v); } catch { return s; } };
@@ -105,7 +129,7 @@ let plan = lies("ha.plan", null);
 let daten = lies("ha.daten", null) || leer();
 let tag = mitternacht(new Date());
 let zuletztHeute = iso(new Date());
-let extra = [];            // von Hand dazugenommene Fächer für den angezeigten Tag
+let extra = [];
 let fotoFuer = null;
 let beschaeftigt = 0;
 
@@ -121,7 +145,7 @@ function kw(d){
   return Math.ceil(((t - j) / 864e5 + 1) / 7);
 }
 function kurzDatum(s){ const d = ausIso(s); return KURZ[d.getDay()] + " " + d.getDate() + "." + (d.getMonth()+1) + "."; }
-function uhrzeit(t){ const d = new Date(t); return KURZ[d.getDay()] + " " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+function uhrzeit(t){ const d = new Date(t); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
 function planFaecher(d){
@@ -166,13 +190,13 @@ function fehlerText(code){
   return "GitHub-Fehler " + code;
 }
 async function aendern(nachricht, fn){
-  zeige("speichere …");
+  zeige("Speichert …", false, true);
   for (let versuch = 0; versuch < 3; versuch++){
     const { inhalt, sha } = await ladeJson("daten.json");
     const d = inhalt || leer();
     fn(d);
     const r = await schreibe("daten.json", b64ein(JSON.stringify(d, null, 1)), sha, nachricht);
-    if (r.ok){ daten = d; merk("ha.daten", d); zeige("gespeichert ✓"); auffrischen(); return; }
+    if (r.ok){ daten = d; merk("ha.daten", d); zeige("Gespeichert"); auffrischen(); return; }
     if (r.status !== 409 && r.status !== 422) throw new Error(fehlerText(r.status));
   }
   throw new Error("Speichern klappt gerade nicht, bitte nochmal");
@@ -183,20 +207,25 @@ async function sicher(fn){
   finally { beschaeftigt--; }
 }
 async function laden(){
-  if (!token){ $("einst").hidden = false; zeige("Token fehlt"); male(); return; }
-  zeige("lade …");
+  if (!token){ $("einst").hidden = false; male(); return; }
   try {
     const [p, d] = await Promise.all([ladeJson("stundenplan.json"), ladeJson("daten.json")]);
     if (!p.inhalt) throw new Error("stundenplan.json fehlt");
     plan = p.inhalt; merk("ha.plan", plan);
     daten = d.inhalt || leer(); merk("ha.daten", daten);
-    zeige("aktuell ✓");
   } catch (e) {
-    zeige(((e && e.message) || "Laden fehlgeschlagen") + (plan ? " · letzter Stand" : ""), true);
+    zeige(((e && e.message) || "Laden fehlgeschlagen") + (plan ? " – zeige letzten Stand" : ""), true);
   }
   male();
 }
-function zeige(text, fehler = false){ const s = $("status"); s.textContent = text; s.className = fehler ? "fehler" : ""; }
+let statusUhr = null;
+function zeige(text, fehler = false, bleibt = false){
+  const s = $("status"); s.textContent = text;
+  s.className = fehler ? "fehler" : "an";
+  clearTimeout(statusUhr);
+  if (!fehler && !bleibt) statusUhr = setTimeout(() => { s.className = ""; }, 1600);
+  if (fehler) statusUhr = setTimeout(() => { s.className = ""; }, 6000);
+}
 
 // ---------- Anzeige ----------
 const aufgabeVon = (s, f) => daten.aufgaben.find(a => a.gestellt === s && a.fach === f);
@@ -211,61 +240,52 @@ function faecherAm(s){
   return liste;
 }
 
-// Ganze Seite neu (beim Blättern und Laden)
 function male(){
-  const s = iso(tag), heute = s === iso(new Date()), k = kw(tag);
-  $("titel").textContent = `${TAGE[tag.getDay()]} ${tag.getDate()}.${tag.getMonth()+1}.`;
+  const s = iso(tag), heute = s === iso(new Date());
+  $("titel").textContent = heute ? "Heute" : TAGE[tag.getDay()];
+  $("unter").textContent = `${heute ? TAGE[tag.getDay()] + ", " : ""}${tag.getDate()}. ${MONATE[tag.getMonth()]} · KW ${kw(tag)}`;
+  $("heute").hidden = heute;
   $("freiKnopf").textContent = daten.frei.includes(s) ? "Doch Unterricht" : "Kein Unterricht";
-  if (!plan){ $("seite").innerHTML = `<p class="leer">Noch kein Stundenplan geladen.</p>`; $("offen").innerHTML = ""; kopfZeile(); return; }
+  if (!plan){ $("seite").innerHTML = `<p class="leer">Noch kein Stundenplan geladen.</p>`; $("offen").innerHTML = ""; return; }
 
   if (daten.frei.includes(s)){
-    $("seite").innerHTML = `<div class="frei">Kein Unterricht an diesem Tag.</div>`;
+    $("seite").innerHTML = `<p class="frei">Kein Unterricht.</p>`;
   } else {
     const faecher = faecherAm(s);
     $("seite").innerHTML = faecher.length
-      ? faecher.map(f => `<div class="z" data-fach="${esc(f)}" style="--c:${farbe(f)}"><b>${esc(f)}</b>
-          <div class="feld"><input class="text" data-fach="${esc(f)}" enterkeyhint="done" autocomplete="off"
-             placeholder="Was ist auf? (– = nichts)"><div class="meta"></div></div><div class="aktion"></div></div>`).join("")
+      ? faecher.map(f => `<div class="z" data-fach="${esc(f)}" style="--c:${farbe(f)}"><span class="fach">${esc(f)}</span>
+          <input class="text" data-fach="${esc(f)}" enterkeyhint="done" autocomplete="off" autocapitalize="sentences" placeholder="–">
+          <div class="aktion"></div><div class="meta"></div></div>`).join("")
       : `<p class="leer">Laut Stundenplan kein Unterricht.</p>`;
   }
-  $("andererFach").innerHTML = `<option value="">+ anderes Fach</option>` +
+  $("andererFach").innerHTML = `<option value="">Anderes Fach</option>` +
     Object.keys(plan.farben).filter(f => !faecherAm(s).includes(f)).map(f => `<option>${esc(f)}</option>`).join("");
   auffrischen(true);
 }
 
-// Nur Inhalte nachziehen, ohne das Feld zu zerstören, in dem gerade getippt wird
 function auffrischen(alles = false){
   const s = iso(tag);
   for (const z of document.querySelectorAll("#seite .z")){
     const f = z.dataset.fach, a = aufgabeVon(s, f), nichts = !a && istNichts(s, f);
-    const inp = z.querySelector("input.text");
+    const inp = z.querySelector(".text");
     z.classList.toggle("nichts", nichts);
     z.classList.toggle("fertig", !!(a && a.erledigt));
-    if (alles || document.activeElement !== inp) inp.value = a ? a.text : nichts ? "–" : "";
+    if (alles || document.activeElement !== inp) inp.value = a ? a.text : nichts ? "nichts auf" : "";
     inp.readOnly = !!(a && a.erledigt);
     z.querySelector(".meta").innerHTML = !a ? "" : a.erledigt
-      ? `✓ erledigt ${uhrzeit(a.erledigt)} · Foto`
-      : `bis <input type="date" data-bis="${a.id}" value="${a.bis}">`;
+      ? `erledigt um ${uhrzeit(a.erledigt)}`
+      : `<span class="bis">bis ${kurzDatum(a.bis)}<input type="date" data-bis="${a.id}" value="${a.bis}" aria-label="Abgabe ändern"></span>`;
     z.querySelector(".aktion").innerHTML = a
-      ? (a.erledigt ? "" : `<button class="voll" data-foto="${a.id}">Foto</button>`)
+      ? (a.erledigt ? "" : `<button class="foto" data-foto="${a.id}">${KAMERA}Foto</button>`)
       : nichts ? "" : `<button class="leise" data-nichts="${esc(f)}">nichts</button>`;
   }
-  kopfZeile();
   const offen = daten.aufgaben.filter(a => !a.erledigt && a.gestellt !== s).sort((a, b) => a.bis.localeCompare(b.bis));
-  $("offen").innerHTML = offen.length ? offen.map(a => `<div class="z" style="--c:${farbe(a.fach)}"><b>${esc(a.fach)}</b>
-      <div><div class="txt">${esc(a.text)}</div><div class="meta">bis ${kurzDatum(a.bis)} · eingetragen ${kurzDatum(a.gestellt)}</div></div>
-      <div class="aktion"><button class="voll" data-foto="${a.id}">Foto</button></div></div>`).join("")
-    : `<p class="leer">Nichts offen.</p>`;
-}
-function kopfZeile(){
-  const s = iso(tag), k = kw(tag), heute = s === iso(new Date());
-  let txt = `${heute ? "heute · " : ""}KW ${k} (${k % 2 ? "ungerade" : "gerade"})`;
-  if (plan && !daten.frei.includes(s)){
-    const fehlt = faecherAm(s).filter(f => !aufgabeVon(s, f) && !istNichts(s, f)).length;
-    if (fehlt) txt += ` · ${fehlt} ohne Eintrag`;
-    else if (faecherAm(s).length) txt += " · alles eingetragen";
-  }
-  $("kw").textContent = txt;
+  $("offenKopf").hidden = !offen.length;
+  $("offenZahl").textContent = offen.length || "";
+  $("offen").innerHTML = offen.map(a => `<div class="z" style="--c:${farbe(a.fach)}"><span class="fach">${esc(a.fach)}</span>
+      <span class="text">${esc(a.text)}</span>
+      <div class="aktion"><button class="foto" data-foto="${a.id}">${KAMERA}Foto</button></div>
+      <div class="meta">bis ${kurzDatum(a.bis)}</div></div>`).join("");
 }
 
 // ---------- Eingaben ----------
@@ -274,7 +294,7 @@ function eintrag(f, wert){
   if (a && a.erledigt) return;
   const ohneNichts = x => { if (x.nichtsAuf[s]){ x.nichtsAuf[s] = x.nichtsAuf[s].filter(g => g !== f); if (!x.nichtsAuf[s].length) delete x.nichtsAuf[s]; } };
   const ohneAufgabe = x => { x.aufgaben = x.aufgaben.filter(y => !(y.gestellt === s && y.fach === f)); };
-  if (NICHTS.includes(v)){
+  if (NICHTS.includes(v) || (nichts && v === "nichts auf")){
     if (nichts && !a) return;
     sicher(() => aendern(`${f}: nichts auf (${s})`, x => { ohneAufgabe(x); x.nichtsAuf[s] = x.nichtsAuf[s] || []; if (!x.nichtsAuf[s].includes(f)) x.nichtsAuf[s].push(f); }));
   } else if (!v){
@@ -293,6 +313,9 @@ function eintrag(f, wert){
   }
 }
 
+document.addEventListener("focusin", e => { // „nichts auf“ beim Antippen zum Überschreiben markieren
+  if (e.target.matches("input.text") && e.target.closest(".z.nichts")) e.target.select();
+});
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.matches("input.text")) eintrag(t.dataset.fach, t.value);
@@ -301,12 +324,11 @@ document.addEventListener("change", e => {
     sicher(() => aendern(`Abgabe geändert: ${bis}`, x => { const y = x.aufgaben.find(y => y.id === id); if (y) y.bis = bis; }));
   }
   else if (t.id === "andererFach" && t.value){
-    extra.push(t.value); const f = t.value; male();
+    const f = t.value; extra.push(f); male();
     const inp = document.querySelector(`input.text[data-fach="${CSS.escape(f)}"]`); if (inp) inp.focus();
   }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("input.text")) e.target.blur(); });
-
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.nichts) eintrag(b.dataset.nichts, "–");
@@ -317,9 +339,8 @@ $("foto").addEventListener("change", () => {
   const datei = $("foto").files[0], id = fotoFuer;
   if (!datei || !id) return;
   sicher(async () => {
-    zeige("verkleinere Foto …");
+    zeige("Foto wird hochgeladen …", false, true);
     const b64 = await verkleinern(datei);
-    zeige("lade Foto hoch …");
     const pfad = `belege/${iso(new Date())}-${id}.jpg`;
     const a = daten.aufgaben.find(a => a.id === id);
     const name = a ? a.fach + " – " + a.text : id;
@@ -363,10 +384,11 @@ $("tokenForm").onsubmit = async e => {
   const t = $("tokenFeld").value.trim(); if (!t) return;
   const alt = token; token = t;
   try {
-    zeige("prüfe Token …");
+    zeige("Prüfe Token …", false, true);
     const r = await gh("stundenplan.json");
     if (!r.ok) throw new Error(fehlerText(r.status));
     merk("ha.token", t); $("tokenFeld").value = ""; $("einst").hidden = true;
+    zeige("Verbunden");
     await laden();
   } catch (err) { token = alt; zeige(err.message, true); }
 };
