@@ -1,3 +1,384 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hausaufgaben</title></head>
-<body style="font-family:system-ui;padding:2rem">Hausaufgaben-App kommt gleich.</body></html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hausaufgaben">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Hausaufgaben</title>
+<style>
+:root{--bg:#f6f5f1;--karte:#fff;--text:#222;--leise:#6d6d6d;--linie:#e2dfd8;--akzent:#2f6f5e}
+@media (prefers-color-scheme:dark){:root{--bg:#17181a;--karte:#222326;--text:#ececec;--leise:#9c9c9c;--linie:#35373b;--akzent:#72c2a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 system-ui,-apple-system,sans-serif;
+  padding:env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;gap:8px;padding:18px 0 6px}
+header h1{flex:1;margin:0;font-size:22px;text-align:center;line-height:1.2}
+header h1 small{display:block;font-size:14px;font-weight:400;color:var(--leise)}
+button{font:inherit;color:inherit;background:var(--karte);border:1px solid var(--linie);border-radius:10px;
+  padding:8px 14px;min-height:44px;cursor:pointer}
+button.haupt{background:var(--akzent);border-color:var(--akzent);color:#fff}
+@media (prefers-color-scheme:dark){button.haupt{color:#111}}
+button.rund{width:44px;padding:0;font-size:22px}
+button.klein{min-height:36px;padding:4px 10px;font-size:15px}
+#status{text-align:center;font-size:14px;color:var(--leise);min-height:20px;margin-bottom:10px}
+#status.fehler{color:#c0392b}
+.zusammen{text-align:center;margin:4px 0 14px;font-size:15px;color:var(--leise)}
+.fach{background:var(--karte);border:1px solid var(--linie);border-left:6px solid var(--c);border-radius:12px;
+  padding:12px 14px;margin-bottom:10px}
+.kopf{display:flex;align-items:center;gap:8px}
+.kopf b{flex:1;font-size:18px}
+.marke{font-size:14px;color:var(--leise)}
+.aufgabe{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--linie);margin-top:10px;padding-top:10px}
+.aufgabe .inhalt{flex:1}
+.aufgabe .meta{font-size:14px;color:var(--leise);margin-top:2px}
+.aufgabe.fertig .text{color:var(--leise);text-decoration:line-through}
+.knoepfe{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+form{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+textarea,input,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--linie);border-radius:10px;padding:10px}
+textarea{min-height:70px;resize:vertical}
+label{font-size:14px;color:var(--leise);display:flex;flex-direction:column;gap:4px}
+h2{font-size:18px;margin:26px 0 10px}
+.leer{color:var(--leise);font-size:15px}
+.frei{background:var(--karte);border:1px dashed var(--linie);border-radius:12px;padding:16px;text-align:center}
+#einst{background:var(--karte);border:1px solid var(--linie);border-radius:12px;padding:16px;margin:10px 0}
+#einst p{margin:0 0 10px;font-size:15px}
+.unten{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button class="rund" id="zurueck" aria-label="Tag zurück">‹</button>
+    <h1 id="titel">Hausaufgaben</h1>
+    <button class="rund" id="vor" aria-label="Tag vor">›</button>
+  </header>
+  <div id="status"></div>
+
+  <section id="einst" hidden>
+    <p><b>Verbindung zu GitHub</b><br>Füge hier deinen Token ein (fängt mit <code>github_pat_</code> an).
+       Er wird nur auf diesem Gerät gespeichert.</p>
+    <form id="tokenForm">
+      <input id="tokenFeld" type="password" autocomplete="off" placeholder="github_pat_…">
+      <div class="knoepfe">
+        <button class="haupt" type="submit">Prüfen und speichern</button>
+        <button type="button" id="tokenWeg">Token vom Gerät löschen</button>
+        <button type="button" id="einstZu">Schließen</button>
+      </div>
+    </form>
+  </section>
+
+  <div id="tag"></div>
+
+  <h2>Noch offen</h2>
+  <div id="offen"></div>
+
+  <div class="unten">
+    <button id="heute">Zu heute</button>
+    <button id="freiKnopf">Heute kein Unterricht</button>
+    <button id="einstAuf">Einstellungen</button>
+  </div>
+</main>
+<input type="file" id="foto" accept="image/*" capture="environment" hidden>
+
+<script>
+"use strict";
+const API = "https://api.github.com/repos/Nahol2021/hausaufgaben-daten/contents/";
+const TAGE = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const KURZ = ["So","Mo","Di","Mi","Do","Fr","Sa"];
+const $ = id => document.getElementById(id);
+
+const lies = (k, s) => { try { const v = localStorage.getItem(k); return v === null ? s : JSON.parse(v); } catch { return s; } };
+const merk = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+let token = lies("ha.token", "");
+let plan = lies("ha.plan", null);
+let daten = lies("ha.daten", null) || leer();
+let tag = mitternacht(new Date());
+let zuletztHeute = iso(new Date());
+let offeneForm = null;     // Fach, dessen Eintrage-Formular offen ist
+let fotoFuer = null;       // Aufgaben-ID, für die gerade ein Foto kommt
+let beschaeftigt = 0;      // läuft gerade ein Speichern?
+
+function leer(){ return { aufgaben: [], nichtsAuf: {}, frei: [] }; }
+function mitternacht(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function iso(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function ausIso(s){ const [y,m,t] = s.split("-").map(Number); return new Date(y, m-1, t); }
+function plusTage(d, n){ const x = new Date(d); x.setDate(x.getDate()+n); return x; }
+function kw(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const w = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - w);
+  const j = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - j) / 864e5 + 1) / 7);
+}
+function kurzDatum(s){ const d = ausIso(s); return KURZ[d.getDay()] + " " + d.getDate() + "." + (d.getMonth()+1) + "."; }
+function uhrzeit(t){ const d = new Date(t); return KURZ[d.getDay()] + " " + d.getDate() + "." + (d.getMonth()+1) + ". " + String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// Fächer laut Stundenplan an einem Tag (Wechselstunden nach gerader/ungerader KW)
+function planFaecher(d){
+  if (!plan) return [];
+  const liste = plan.tage[String(d.getDay())] || [];
+  const gerade = kw(d) % 2 === 0;
+  const raus = [];
+  for (const e of liste){
+    const f = typeof e === "string" ? e : (gerade ? e.gerade : e.ungerade);
+    if (f && !raus.includes(f)) raus.push(f);
+  }
+  return raus;
+}
+function naechsteStunde(fach, ab){
+  for (let i = 1; i <= 21; i++){ const d = plusTage(ab, i); if (planFaecher(d).includes(fach)) return iso(d); }
+  return iso(plusTage(ab, 1));
+}
+function farbe(f){ return (plan && plan.farben[f]) || "#999"; }
+
+// ---------- GitHub ----------
+function b64aus(s){ const b = atob(s.replace(/\s/g, "")); return new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))); }
+function b64ein(text){ const bytes = new TextEncoder().encode(text); let b = ""; for (const x of bytes) b += String.fromCharCode(x); return btoa(b); }
+
+async function gh(pfad, opt = {}){
+  return fetch(API + pfad, { ...opt, cache: "no-store",
+    headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+               ...(opt.body ? { "Content-Type": "application/json" } : {}) } });
+}
+async function ladeJson(pfad){
+  const r = await gh(pfad);
+  if (r.status === 404) return { inhalt: null, sha: null };
+  if (!r.ok) throw new Error(fehlerText(r.status));
+  const j = await r.json();
+  return { inhalt: JSON.parse(b64aus(j.content)), sha: j.sha };
+}
+async function schreibe(pfad, b64, sha, nachricht){
+  const body = { message: nachricht, content: b64 };
+  if (sha) body.sha = sha;
+  return gh(pfad, { method: "PUT", body: JSON.stringify(body) });
+}
+function fehlerText(code){
+  if (code === 401) return "Token ungültig oder abgelaufen";
+  if (code === 403 || code === 404) return "Token darf das Daten-Repo nicht lesen/schreiben";
+  return "GitHub antwortet mit Fehler " + code;
+}
+
+// Jede Änderung: frisch laden, ändern, zurückschreiben (bei Zusammenstoß neu versuchen)
+async function aendern(nachricht, fn){
+  zeige("Speichere …");
+  for (let versuch = 0; versuch < 3; versuch++){
+    const { inhalt, sha } = await ladeJson("daten.json");
+    const d = inhalt || leer();
+    fn(d);
+    const r = await schreibe("daten.json", b64ein(JSON.stringify(d, null, 1)), sha, nachricht);
+    if (r.ok){ daten = d; merk("ha.daten", d); zeige("Gespeichert ✓"); male(); return; }
+    if (r.status !== 409 && r.status !== 422) throw new Error(fehlerText(r.status));
+  }
+  throw new Error("Speichern klappt gerade nicht, bitte nochmal");
+}
+async function sicher(fn){
+  beschaeftigt++;
+  try { await fn(); } catch (e) { zeige((e && e.message) || "Fehler", true); }
+  finally { beschaeftigt--; }
+}
+
+async function laden(){
+  if (!token){ $("einst").hidden = false; zeige("Bitte zuerst den Token eingeben"); male(); return; }
+  zeige("Lade …");
+  try {
+    const [p, d] = await Promise.all([ladeJson("stundenplan.json"), ladeJson("daten.json")]);
+    if (!p.inhalt) throw new Error("stundenplan.json fehlt im Daten-Repo");
+    plan = p.inhalt; merk("ha.plan", plan);
+    daten = d.inhalt || leer(); merk("ha.daten", daten);
+    zeige("Aktuell ✓");
+  } catch (e) {
+    zeige(((e && e.message) || "Laden fehlgeschlagen") + (plan ? " (zeige letzten Stand)" : ""), true);
+  }
+  male();
+}
+
+function zeige(text, fehler = false){ const s = $("status"); s.textContent = text; s.className = fehler ? "fehler" : ""; }
+
+// ---------- Anzeige ----------
+function faecherAm(s){
+  const liste = planFaecher(ausIso(s)).slice();
+  for (const a of daten.aufgaben) if (a.gestellt === s && !liste.includes(a.fach)) liste.push(a.fach);
+  for (const f of (daten.nichtsAuf[s] || [])) if (!liste.includes(f)) liste.push(f);
+  return liste;
+}
+function erfasst(s, f){ return (daten.nichtsAuf[s] || []).includes(f) || daten.aufgaben.some(a => a.gestellt === s && a.fach === f); }
+
+function aufgabeHtml(a, mitFach){
+  const fertig = !!a.erledigt;
+  const meta = fertig
+    ? "✓ erledigt " + uhrzeit(a.erledigt) + (a.foto ? " · Foto als Beleg" : "")
+    : "bis " + kurzDatum(a.bis);
+  return `<div class="aufgabe${fertig ? " fertig" : ""}">
+    <div class="inhalt">${mitFach ? `<b style="color:${farbe(a.fach)}">${esc(a.fach)}</b> · ` : ""}<span class="text">${esc(a.text)}</span>
+      <div class="meta">${meta}</div></div>
+    ${fertig ? "" : `<button class="haupt klein" data-foto="${a.id}">Erledigt: Foto</button>`}
+    ${mitFach ? "" : `<button class="klein" data-weg="${a.id}" aria-label="Aufgabe löschen">×</button>`}
+  </div>`;
+}
+
+function male(){
+  const s = iso(tag);
+  const heute = iso(new Date()) === s;
+  const k = kw(tag);
+  $("titel").innerHTML = `${heute ? "Heute, " : ""}${TAGE[tag.getDay()]} ${tag.getDate()}.${tag.getMonth()+1}.<small>KW ${k} (${k % 2 ? "ungerade" : "gerade"})</small>`;
+  $("freiKnopf").textContent = heute ? "Heute kein Unterricht" : "An dem Tag kein Unterricht";
+
+  const ziel = $("tag");
+  if (!plan){ ziel.innerHTML = `<p class="leer">Noch kein Stundenplan geladen.</p>`; $("offen").innerHTML = ""; return; }
+
+  if (daten.frei.includes(s)){
+    ziel.innerHTML = `<div class="frei">Kein Unterricht an diesem Tag.<div class="knoepfe" style="justify-content:center">
+      <button data-freiweg="1">Doch Unterricht</button></div></div>`;
+  } else {
+    const faecher = faecherAm(s);
+    const fehlt = faecher.filter(f => !erfasst(s, f)).length;
+    let html = faecher.length
+      ? `<div class="zusammen">${fehlt ? `Noch ${fehlt} ${fehlt === 1 ? "Fach" : "Fächer"} ohne Eintrag` : "Alle Fächer eingetragen ✓"}</div>`
+      : `<p class="leer">Laut Stundenplan kein Unterricht.</p>`;
+    for (const f of faecher) html += fachHtml(s, f);
+    html += `<div class="knoepfe"><select id="andererFach"><option value="">Anderes Fach …</option>${
+      Object.keys(plan.farben).filter(f => !faecher.includes(f)).map(f => `<option>${esc(f)}</option>`).join("")}</select></div>`;
+    ziel.innerHTML = html;
+  }
+
+  const offen = daten.aufgaben.filter(a => !a.erledigt).sort((a, b) => a.bis.localeCompare(b.bis));
+  $("offen").innerHTML = offen.length ? offen.map(a => aufgabeHtml(a, true)).join("") : `<p class="leer">Nichts offen.</p>`;
+}
+
+function fachHtml(s, f){
+  const aufg = daten.aufgaben.filter(a => a.gestellt === s && a.fach === f);
+  const nichts = (daten.nichtsAuf[s] || []).includes(f);
+  const marke = nichts ? "nichts auf ✓" : aufg.length ? "" : "noch kein Eintrag";
+  let html = `<div class="fach" style="--c:${farbe(f)}"><div class="kopf"><b>${esc(f)}</b><span class="marke">${marke}</span></div>`;
+  html += aufg.map(a => aufgabeHtml(a, false)).join("");
+  if (offeneForm === f){
+    html += `<form data-fach="${esc(f)}">
+      <textarea name="text" placeholder="Was ist auf? (z. B. S. 54 Nr. 3a–c)" required></textarea>
+      <label>Abgabe <input type="date" name="bis" value="${naechsteStunde(f, ausIso(s))}" required></label>
+      <div class="knoepfe"><button class="haupt" type="submit">Eintragen</button><button type="button" data-zu="1">Abbrechen</button></div>
+    </form>`;
+  } else {
+    html += `<div class="knoepfe"><button data-neu="${esc(f)}">+ Aufgabe</button>${
+      nichts ? `<button data-nichtsweg="${esc(f)}">Doch was auf</button>`
+             : aufg.length ? "" : `<button data-nichts="${esc(f)}">Nichts auf</button>`}</div>`;
+  }
+  return html + `</div>`;
+}
+
+// ---------- Aktionen ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const s = iso(tag), d = b.dataset;
+  if (d.neu){ offeneForm = d.neu; male(); const t = document.querySelector("form[data-fach] textarea"); if (t) t.focus(); }
+  else if (d.zu){ offeneForm = null; male(); }
+  else if (d.nichts) sicher(() => aendern(`${d.nichts}: nichts auf (${s})`, x => {
+      x.nichtsAuf[s] = x.nichtsAuf[s] || [];
+      if (!x.nichtsAuf[s].includes(d.nichts)) x.nichtsAuf[s].push(d.nichts); }));
+  else if (d.nichtsweg) sicher(() => aendern(`${d.nichtsweg}: doch was auf (${s})`, x => {
+      x.nichtsAuf[s] = (x.nichtsAuf[s] || []).filter(f => f !== d.nichtsweg); if (!x.nichtsAuf[s].length) delete x.nichtsAuf[s]; }));
+  else if (d.weg){
+    const a = daten.aufgaben.find(a => a.id === d.weg);
+    if (a && confirm(`„${a.text}“ löschen?`)) sicher(() => aendern(`${a.fach}: Aufgabe gelöscht`, x => { x.aufgaben = x.aufgaben.filter(y => y.id !== d.weg); }));
+  }
+  else if (d.foto){ fotoFuer = d.foto; $("foto").value = ""; $("foto").click(); }
+  else if (d.freiweg) sicher(() => aendern(`${s}: doch Unterricht`, x => { x.frei = x.frei.filter(t => t !== s); }));
+});
+
+document.addEventListener("submit", e => {
+  const f = e.target.closest("form[data-fach]"); if (!f) return;
+  e.preventDefault();
+  const fach = f.dataset.fach, text = f.text.value.trim(), bis = f.bis.value, s = iso(tag);
+  if (!text || !bis) return;
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  sicher(async () => {
+    offeneForm = null;
+    await aendern(`${fach}: ${text}`, x => {
+      x.aufgaben.push({ id, fach, text, gestellt: s, bis, eingetragen: new Date().toISOString(), erledigt: null, foto: null });
+      if (x.nichtsAuf[s]) x.nichtsAuf[s] = x.nichtsAuf[s].filter(g => g !== fach);
+    });
+  });
+});
+
+document.addEventListener("change", e => {
+  if (e.target.id === "andererFach" && e.target.value){ offeneForm = e.target.value; male(); }
+});
+
+$("foto").addEventListener("change", () => {
+  const datei = $("foto").files[0], id = fotoFuer;
+  if (!datei || !id) return;
+  sicher(async () => {
+    zeige("Verkleinere Foto …");
+    const b64 = await verkleinern(datei);
+    zeige("Lade Foto hoch …");
+    const pfad = `belege/${iso(new Date())}-${id}.jpg`;
+    const a = daten.aufgaben.find(a => a.id === id);
+    const name = a ? a.fach + " – " + a.text : id;
+    const r = await schreibe(pfad, b64, null, `Beleg: ${name}`);
+    if (!r.ok && r.status !== 422) throw new Error(fehlerText(r.status));
+    await aendern(`Erledigt: ${name}`, x => {
+      const y = x.aufgaben.find(y => y.id === id);
+      if (y){ y.erledigt = new Date().toISOString(); y.foto = pfad; }
+    });
+  });
+});
+
+function verkleinern(datei){
+  return new Promise((ok, nein) => {
+    const img = new Image(), url = URL.createObjectURL(datei);
+    img.onload = () => {
+      const max = 1600, f = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", 0.72).split(",")[1]);
+    };
+    img.onerror = () => nein(new Error("Foto konnte nicht gelesen werden"));
+    img.src = url;
+  });
+}
+
+$("zurueck").onclick = () => { tag = plusTage(tag, -1); offeneForm = null; male(); };
+$("vor").onclick = () => { tag = plusTage(tag, 1); offeneForm = null; male(); };
+$("heute").onclick = () => { tag = mitternacht(new Date()); offeneForm = null; male(); };
+$("freiKnopf").onclick = () => {
+  const s = iso(tag);
+  if (!daten.frei.includes(s)) sicher(() => aendern(`${s}: kein Unterricht`, x => { if (!x.frei.includes(s)) x.frei.push(s); }));
+};
+$("einstAuf").onclick = () => { $("einst").hidden = false; };
+$("einstZu").onclick = () => { $("einst").hidden = true; };
+$("tokenWeg").onclick = () => {
+  if (!confirm("Token von diesem Gerät löschen?")) return;
+  token = ""; try { localStorage.removeItem("ha.token"); } catch {} zeige("Token gelöscht");
+};
+$("tokenForm").onsubmit = async e => {
+  e.preventDefault();
+  const t = $("tokenFeld").value.trim(); if (!t) return;
+  const alt = token; token = t;
+  try {
+    zeige("Prüfe Token …");
+    const r = await gh("stundenplan.json");
+    if (!r.ok) throw new Error(fehlerText(r.status));
+    merk("ha.token", t); $("tokenFeld").value = ""; $("einst").hidden = true;
+    await laden();
+  } catch (err) { token = alt; zeige(err.message, true); }
+};
+
+// Beim Zurückkommen zur App frisch laden; an einem neuen Tag auf heute springen
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || !token || beschaeftigt) return;
+  const jetzt = iso(new Date());
+  if (jetzt !== zuletztHeute){ zuletztHeute = jetzt; tag = mitternacht(new Date()); offeneForm = null; }
+  if (!offeneForm) laden();
+});
+
+male();
+laden();
+</script>
+</body>
+</html>
