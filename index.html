@@ -49,6 +49,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .bis input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;font-size:16px}
 .aktion{grid-row:1;grid-column:3;align-self:center}
 .leise{color:var(--g);font-size:15px;padding:6px 2px}
+.spaet{color:var(--rot)}
 .foto{display:inline-flex;align-items:center;gap:6px;font-size:15px;border:1px solid var(--r);border-radius:6px;padding:6px 10px}
 .foto:active{background:var(--k)}
 .foto svg{width:17px;height:17px}
@@ -130,7 +131,7 @@ let extra = [];
 let fotoFuer = null;
 let beschaeftigt = 0;
 
-function leer(){ return { aufgaben: [], nichtsAuf: {}, frei: [] }; }
+function leer(){ return { aufgaben: [], nichtsAuf: {}, nichtsZeit: {}, frei: [], freiZeit: {} }; }
 function mitternacht(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function iso(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
 function ausIso(s){ const [y,m,t] = s.split("-").map(Number); return new Date(y, m-1, t); }
@@ -227,6 +228,22 @@ function zeige(text, fehler = false, bleibt = false){
 // ---------- Anzeige ----------
 const aufgabeVon = (s, f) => daten.aufgaben.find(a => a.gestellt === s && a.fach === f);
 const istNichts = (s, f) => (daten.nichtsAuf[s] || []).includes(f);
+const REGEL_AB = "2026-12-17";   // ab hier zählen „nichts auf“/„Kein Unterricht“ nur bis Unterrichtsschluss
+function schluss(s){             // Unterrichtsschluss an Tag s als Date (oder null)
+  const d = ausIso(s), e = plan && plan.schluss && plan.schluss[String(d.getDay())];
+  if (!e) return null;
+  const hm = typeof e === "string" ? e : (kw(d) % 2 === 0 ? e.gerade : e.ungerade);
+  if (!hm) return null;
+  const [h, m] = hm.split(":").map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m);
+}
+function rechtzeitig(zeit, s){   // eingetragen am Tag s vor Unterrichtsschluss?
+  if (s < REGEL_AB) return true;
+  if (!zeit) return false;
+  const z = new Date(zeit), sch = schluss(s);
+  return iso(z) === s && !!sch && z <= sch;
+}
+const nichtsZaehlt = (s, f) => rechtzeitig(((daten.nichtsZeit || {})[s] || {})[f], s);
+function nachSchluss(){ const s = iso(new Date()), sch = schluss(s); return !sch || new Date() > sch; }
 
 function faecherAm(s){
   const liste = planFaecher(ausIso(s));
@@ -268,7 +285,7 @@ function auffrischen(alles = false){
     z.classList.toggle("fertig", !!(a && a.erledigt));
     if (alles || document.activeElement !== inp) inp.value = a ? a.text : nichts ? "nichts auf" : "";
     inp.readOnly = !!(a && a.erledigt);
-    z.querySelector(".meta").innerHTML = !a ? "" : a.erledigt
+    z.querySelector(".meta").innerHTML = !a ? (nichts && !nichtsZaehlt(s, f) ? `<span class="spaet">nach Schulschluss eingetragen, zählt nicht für den PC</span>` : "") : a.erledigt
       ? `erledigt um ${uhrzeit(a.erledigt)}`
       : `<span class="bis">bis ${kurzDatum(a.bis)}<input type="date" data-bis="${a.id}" value="${a.bis}" aria-label="Abgabe ändern"></span>`;
     z.querySelector(".aktion").innerHTML = a
@@ -276,7 +293,7 @@ function auffrischen(alles = false){
       : nichts ? "" : `<button class="leise" data-nichts="${esc(f)}">nichts</button>`;
   }
   { const k = kw(tag); let u = `${s === iso(new Date()) ? "heute · " : ""}KW ${k} (${k % 2 ? "ungerade" : "gerade"})`;
-    if (plan && !daten.frei.includes(s)){ const fs = faecherAm(s), fehlt = fs.filter(f => !aufgabeVon(s, f) && !istNichts(s, f)).length;
+    if (plan && !daten.frei.includes(s)){ const fs = faecherAm(s), fehlt = fs.filter(f => !aufgabeVon(s, f) && !(istNichts(s, f) && nichtsZaehlt(s, f))).length;
       if (fehlt) u += ` · ${fehlt} ohne Eintrag`; else if (fs.length) u += " · alles eingetragen"; }
     $("unter").textContent = u; }
 }
@@ -285,11 +302,17 @@ function auffrischen(alles = false){
 function eintrag(f, wert){
   const s = iso(tag), v = wert.trim(), a = aufgabeVon(s, f), nichts = istNichts(s, f);
   if (a && a.erledigt) return;
-  const ohneNichts = x => { if (x.nichtsAuf[s]){ x.nichtsAuf[s] = x.nichtsAuf[s].filter(g => g !== f); if (!x.nichtsAuf[s].length) delete x.nichtsAuf[s]; } };
+  const ohneNichts = x => {
+    if (x.nichtsAuf[s]){ x.nichtsAuf[s] = x.nichtsAuf[s].filter(g => g !== f); if (!x.nichtsAuf[s].length) delete x.nichtsAuf[s]; }
+    if (x.nichtsZeit && x.nichtsZeit[s]){ delete x.nichtsZeit[s][f]; if (!Object.keys(x.nichtsZeit[s]).length) delete x.nichtsZeit[s]; } };
   const ohneAufgabe = x => { x.aufgaben = x.aufgaben.filter(y => !(y.gestellt === s && y.fach === f)); };
   if (NICHTS.includes(v) || (nichts && v === "nichts auf")){
     if (nichts && !a) return;
-    sicher(() => aendern(`${f}: nichts auf (${s})`, x => { ohneAufgabe(x); x.nichtsAuf[s] = x.nichtsAuf[s] || []; if (!x.nichtsAuf[s].includes(f)) x.nichtsAuf[s].push(f); }));
+    if (s >= REGEL_AB && (s !== iso(new Date()) || nachSchluss()) &&
+        !confirm("„Nichts auf“ zählt nur, wenn du es am selben Tag vor Unterrichtsschluss einträgst. Jetzt zählt es nicht mehr für den PC. Trotzdem eintragen?")){ auffrischen(true); return; }
+    const jetzt = new Date().toISOString();
+    sicher(() => aendern(`${f}: nichts auf (${s})`, x => { ohneAufgabe(x); x.nichtsAuf[s] = x.nichtsAuf[s] || []; if (!x.nichtsAuf[s].includes(f)) x.nichtsAuf[s].push(f);
+      x.nichtsZeit = x.nichtsZeit || {}; x.nichtsZeit[s] = x.nichtsZeit[s] || {}; if (!x.nichtsZeit[s][f]) x.nichtsZeit[s][f] = jetzt; }));
   } else if (!v){
     if (!a && !nichts) return;
     sicher(() => aendern(`${f}: Eintrag gelöscht (${s})`, x => { ohneAufgabe(x); ohneNichts(x); }));
@@ -363,8 +386,12 @@ $("vor").onclick = () => gehe(plusTage(tag, 1));
 $("heute").onclick = () => gehe(mitternacht(new Date()));
 $("freiKnopf").onclick = () => {
   const s = iso(tag), frei = daten.frei.includes(s);
+  if (!frei && s >= REGEL_AB && nachSchluss() &&
+      !confirm("„Kein Unterricht“ zählt nur, wenn du es während der Schulzeit einträgst (wenn es angekündigt wird). Jetzt zählt es nicht für den PC. Trotzdem eintragen?")) return;
+  const jetzt = new Date().toISOString();
   sicher(async () => { await aendern(`${s}: ${frei ? "doch Unterricht" : "kein Unterricht"}`, x => {
-    x.frei = x.frei.filter(t => t !== s); if (!frei) x.frei.push(s); }); male(); });
+    x.frei = x.frei.filter(t => t !== s); x.freiZeit = x.freiZeit || {};
+    if (frei) delete x.freiZeit[s]; else { x.frei.push(s); x.freiZeit[s] = jetzt; } }); male(); });
 };
 $("einstAuf").onclick = () => { $("einst").hidden = false; };
 $("einstZu").onclick = () => { $("einst").hidden = true; };
