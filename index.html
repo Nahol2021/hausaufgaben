@@ -20,25 +20,25 @@ main{max-width:680px;margin:0 auto}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 
 /* Kopf */
-.kopf{display:flex;align-items:flex-end;gap:4px;margin-bottom:22px}
-.kopf .datum{flex:1}
-.kopf h1{margin:0;font-size:34px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
-.kopf p{margin:4px 0 0;color:var(--g);font-size:15px}
-.pfeil{width:44px;height:44px;display:grid;place-items:center;color:var(--g);border-radius:8px}
+.kopf{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.kopf .datum{flex:1;text-align:center}
+.kopf h1{margin:0;font-size:26px;font-weight:700;line-height:1.2}
+.kopf p{margin:3px 0 0;color:var(--g);font-size:15px}
+.pfeil{width:44px;height:44px;display:grid;place-items:center;color:var(--t);border:1px solid var(--r);border-radius:8px}
 .pfeil:active{background:var(--k)}
 .pfeil svg{width:22px;height:22px}
-#heute{color:var(--g);font-size:15px;padding:0 10px;height:44px}
 #status{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);
   background:var(--k);color:var(--g);font-size:14px;padding:6px 12px;border-radius:6px;transition:opacity .4s;opacity:0;pointer-events:none}
 #status.an{opacity:1}
 #status.fehler{color:var(--rot);opacity:1}
 
 /* Heftseite */
-.z{display:grid;grid-template-columns:118px 1fr auto;column-gap:12px;align-items:baseline;
+.z{display:grid;grid-template-columns:118px 1fr auto;column-gap:12px;align-items:center;
   padding:14px 0;border-bottom:1px solid var(--r)}
 .seite,.liste{background:#161618;border-radius:14px;padding:0 18px}
 .seite .z:last-child,.liste .z:last-child{border-bottom:0}
-.fach{font-size:16px;font-weight:600;color:var(--t);border-left:4px solid var(--c);padding-left:9px;line-height:1.3}
+.fach{font-size:16px;font-weight:600;color:var(--t);display:inline-flex;align-items:center;gap:10px;justify-self:start}
+.fach::before{content:"";flex:none;width:3px;height:17px;border-radius:2px;background:var(--c)}
 .text{width:100%;font:inherit;font-size:18px;color:var(--t);background:none;border:0;padding:0;outline:none;min-width:0}
 .text::placeholder{color:var(--g);opacity:.35}
 .z.nichts .text{color:var(--g)}
@@ -79,9 +79,8 @@ h2 span{color:var(--g);font-weight:400;font-size:15px}
 <body>
 <main>
   <div class="kopf">
-    <div class="datum"><h1 id="titel">&nbsp;</h1><p id="unter">&nbsp;</p></div>
-    <button id="heute" hidden>Heute</button>
     <button class="pfeil" id="zurueck" aria-label="Tag zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="datum"><h1 id="titel">&nbsp;</h1><p id="unter">&nbsp;</p></div>
     <button class="pfeil" id="vor" aria-label="Tag vor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
 
@@ -103,6 +102,7 @@ h2 span{color:var(--g);font-weight:400;font-size:15px}
   <div class="liste" id="offen"></div>
 
   <div class="fuss">
+    <button id="heute" hidden>Zu heute</button>
     <select id="andererFach" aria-label="Anderes Fach"></select>
     <button id="freiKnopf">Kein Unterricht</button>
     <button id="einstAuf">Einstellungen</button>
@@ -242,8 +242,7 @@ function faecherAm(s){
 
 function male(){
   const s = iso(tag), heute = s === iso(new Date());
-  $("titel").textContent = heute ? "Heute" : TAGE[tag.getDay()];
-  $("unter").textContent = `${heute ? TAGE[tag.getDay()] + ", " : ""}${tag.getDate()}. ${MONATE[tag.getMonth()]} · KW ${kw(tag)}`;
+  $("titel").textContent = `${TAGE[tag.getDay()]} ${tag.getDate()}.${tag.getMonth()+1}.`;
   $("heute").hidden = heute;
   $("freiKnopf").textContent = daten.frei.includes(s) ? "Doch Unterricht" : "Kein Unterricht";
   if (!plan){ $("seite").innerHTML = `<p class="leer">Noch kein Stundenplan geladen.</p>`; $("offen").innerHTML = ""; return; }
@@ -279,6 +278,10 @@ function auffrischen(alles = false){
       ? (a.erledigt ? "" : `<button class="foto" data-foto="${a.id}">${KAMERA}Foto</button>`)
       : nichts ? "" : `<button class="leise" data-nichts="${esc(f)}">nichts</button>`;
   }
+  { const k = kw(tag); let u = `${s === iso(new Date()) ? "heute · " : ""}KW ${k} (${k % 2 ? "ungerade" : "gerade"})`;
+    if (plan && !daten.frei.includes(s)){ const fs = faecherAm(s), fehlt = fs.filter(f => !aufgabeVon(s, f) && !istNichts(s, f)).length;
+      if (fehlt) u += ` · ${fehlt} ohne Eintrag`; else if (fs.length) u += " · alles eingetragen"; }
+    $("unter").textContent = u; }
   const offen = daten.aufgaben.filter(a => !a.erledigt && a.gestellt !== s).sort((a, b) => a.bis.localeCompare(b.bis));
   $("offenKopf").hidden = !offen.length;
   $("offenZahl").textContent = offen.length || "";
