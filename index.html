@@ -35,8 +35,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* Heftseite */
 .z{display:grid;grid-template-columns:118px 1fr auto;column-gap:12px;align-items:center;
   padding:14px 0;border-bottom:1px solid var(--r)}
-.seite,.liste{background:#161618;border-radius:14px;padding:0 18px}
-.seite .z:last-child,.liste .z:last-child{border-bottom:0}
+.seite{background:#161618;border-radius:14px;padding:0 18px}
+.seite .z:last-child{border-bottom:0}
 .fach{font-size:16px;font-weight:600;color:var(--t);display:inline-flex;align-items:center;gap:10px;justify-self:start}
 .fach::before{content:"";flex:none;width:3px;height:17px;border-radius:2px;background:var(--c)}
 .text{width:100%;font:inherit;font-size:18px;color:var(--t);background:none;border:0;padding:0;outline:none;min-width:0}
@@ -57,7 +57,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 h2{font-size:17px;font-weight:600;margin:36px 0 10px;display:flex;justify-content:space-between}
 h2 span{color:var(--g);font-weight:400;font-size:15px}
-.liste .text{white-space:normal}
 
 /* Fußzeile */
 .fuss{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:34px;color:var(--g);font-size:15px}
@@ -98,8 +97,6 @@ h2 span{color:var(--g);font-weight:400;font-size:15px}
 
   <div class="seite" id="seite"></div>
 
-  <h2 id="offenKopf">Offen von anderen Tagen <span id="offenZahl"></span></h2>
-  <div class="liste" id="offen"></div>
 
   <div class="fuss">
     <button id="heute" hidden>Zu heute</button>
@@ -245,7 +242,7 @@ function male(){
   $("titel").textContent = `${TAGE[tag.getDay()]} ${tag.getDate()}.${tag.getMonth()+1}.`;
   $("heute").hidden = heute;
   $("freiKnopf").textContent = daten.frei.includes(s) ? "Doch Unterricht" : "Kein Unterricht";
-  if (!plan){ $("seite").innerHTML = `<p class="leer">Noch kein Stundenplan geladen.</p>`; $("offen").innerHTML = ""; return; }
+  if (!plan){ $("seite").innerHTML = `<p class="leer">Noch kein Stundenplan geladen.</p>`; return; }
 
   if (daten.frei.includes(s)){
     $("seite").innerHTML = `<p class="frei">Kein Unterricht.</p>`;
@@ -282,13 +279,6 @@ function auffrischen(alles = false){
     if (plan && !daten.frei.includes(s)){ const fs = faecherAm(s), fehlt = fs.filter(f => !aufgabeVon(s, f) && !istNichts(s, f)).length;
       if (fehlt) u += ` · ${fehlt} ohne Eintrag`; else if (fs.length) u += " · alles eingetragen"; }
     $("unter").textContent = u; }
-  const offen = daten.aufgaben.filter(a => !a.erledigt && a.gestellt !== s).sort((a, b) => a.bis.localeCompare(b.bis));
-  $("offenKopf").hidden = !offen.length;
-  $("offenZahl").textContent = offen.length || "";
-  $("offen").innerHTML = offen.map(a => `<div class="z" style="--c:${farbe(a.fach)}"><span class="fach">${esc(a.fach)}</span>
-      <span class="text">${esc(a.text)}</span>
-      <div class="aktion"><button class="foto" data-foto="${a.id}">${KAMERA}Foto</button></div>
-      <div class="meta">bis ${kurzDatum(a.bis)}</div></div>`).join("");
 }
 
 // ---------- Eingaben ----------
