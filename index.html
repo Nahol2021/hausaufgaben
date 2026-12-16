@@ -116,6 +116,7 @@ const TAGE = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","S
 const MONATE = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 const KURZ = ["So","Mo","Di","Mi","Do","Fr","Sa"];
 const NICHTS = ["-", "–", "—"];
+const OHNE_KI = ["Kunst", "Musik", "Sport"];   // wie am PC: dort prüft die KI nicht
 const KAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const $ = id => document.getElementById(id);
 
@@ -282,14 +283,17 @@ function auffrischen(alles = false){
     const f = z.dataset.fach, a = aufgabeVon(s, f), nichts = !a && istNichts(s, f);
     const inp = z.querySelector(".text");
     z.classList.toggle("nichts", nichts);
-    z.classList.toggle("fertig", !!(a && a.erledigt));
+    const abgelehnt = !!(a && a.pruefung && a.pruefung.ok === false);
+    z.classList.toggle("fertig", !!(a && a.erledigt) && !abgelehnt);
     if (alles || document.activeElement !== inp) inp.value = a ? a.text : nichts ? "nichts auf" : "";
     inp.readOnly = !!(a && a.erledigt);
     z.querySelector(".meta").innerHTML = !a ? (nichts && !nichtsZaehlt(s, f) ? `<span class="spaet">nach Schulschluss eingetragen, zählt nicht für den PC</span>` : "") : a.erledigt
-      ? `erledigt um ${uhrzeit(a.erledigt)}`
+      ? (a.pruefung && a.pruefung.ok === false ? `<span class="spaet">Foto nicht erkannt: ${esc(a.pruefung.grund || "")}</span>`
+         : `erledigt um ${uhrzeit(a.erledigt)}${a.pruefung ? "" : OHNE_KI.includes(a.fach) ? "" : " · Foto wird am PC geprüft"}`)
       : `<span class="bis">bis ${kurzDatum(a.bis)}<input type="date" data-bis="${a.id}" value="${a.bis}" aria-label="Abgabe ändern"></span>`;
     z.querySelector(".aktion").innerHTML = a
-      ? (a.erledigt ? "" : `<button class="foto" data-foto="${a.id}">${KAMERA}Foto</button>`)
+      ? (!a.erledigt ? `<button class="foto" data-foto="${a.id}">${KAMERA}Foto</button>`
+         : a.pruefung && a.pruefung.ok === false ? `<button class="foto" data-foto="${a.id}">${KAMERA}Neues Foto</button>` : "")
       : nichts ? "" : `<button class="leise" data-nichts="${esc(f)}">nichts</button>`;
   }
   { const k = kw(tag); let u = `${s === iso(new Date()) ? "heute · " : ""}KW ${k} (${k % 2 ? "ungerade" : "gerade"})`;
@@ -362,7 +366,7 @@ $("foto").addEventListener("change", () => {
     const name = a ? a.fach + " – " + a.text : id;
     const r = await schreibe(pfad, b64, null, `Beleg: ${name}`);
     if (!r.ok && r.status !== 422) throw new Error(fehlerText(r.status));
-    await aendern(`Erledigt: ${name}`, x => { const y = x.aufgaben.find(y => y.id === id); if (y){ y.erledigt = new Date().toISOString(); y.foto = pfad; } });
+    await aendern(`Erledigt: ${name}`, x => { const y = x.aufgaben.find(y => y.id === id); if (y){ y.erledigt = new Date().toISOString(); y.foto = pfad; y.pruefung = null; } });
   });
 });
 function verkleinern(datei){
