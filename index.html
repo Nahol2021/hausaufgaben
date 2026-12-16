@@ -229,7 +229,8 @@ function zeige(text, fehler = false, bleibt = false){
 // ---------- Anzeige ----------
 const aufgabeVon = (s, f) => daten.aufgaben.find(a => a.gestellt === s && a.fach === f);
 const istNichts = (s, f) => (daten.nichtsAuf[s] || []).includes(f);
-const REGEL_AB = "2026-12-17";   // ab hier zählen „nichts auf“/„Kein Unterricht“ nur bis Unterrichtsschluss
+const REGEL_AB = "2026-12-17";
+const NACHFRIST_MIN = 30;       // Puffer nach Unterrichtsschluss   // ab hier zählen „nichts auf“/„Kein Unterricht“ nur bis Unterrichtsschluss
 function schluss(s){             // Unterrichtsschluss an Tag s als Date (oder null)
   const d = ausIso(s), e = plan && plan.schluss && plan.schluss[String(d.getDay())];
   if (!e) return null;
@@ -241,10 +242,10 @@ function rechtzeitig(zeit, s){   // eingetragen am Tag s vor Unterrichtsschluss?
   if (s < REGEL_AB) return true;
   if (!zeit) return false;
   const z = new Date(zeit), sch = schluss(s);
-  return iso(z) === s && !!sch && z <= sch;
+  return iso(z) === s && !!sch && z <= new Date(sch.getTime() + NACHFRIST_MIN * 60000);
 }
 const nichtsZaehlt = (s, f) => rechtzeitig(((daten.nichtsZeit || {})[s] || {})[f], s);
-function nachSchluss(){ const s = iso(new Date()), sch = schluss(s); return !sch || new Date() > sch; }
+function nachSchluss(){ const s = iso(new Date()), sch = schluss(s); return !sch || new Date() > new Date(sch.getTime() + NACHFRIST_MIN * 60000); }
 
 function faecherAm(s){
   const liste = planFaecher(ausIso(s));
@@ -287,7 +288,7 @@ function auffrischen(alles = false){
     z.classList.toggle("fertig", !!(a && a.erledigt) && !abgelehnt);
     if (alles || document.activeElement !== inp) inp.value = a ? a.text : nichts ? "nichts auf" : "";
     inp.readOnly = !!(a && a.erledigt);
-    z.querySelector(".meta").innerHTML = !a ? (nichts && !nichtsZaehlt(s, f) ? `<span class="spaet">nach Schulschluss eingetragen, zählt nicht für den PC</span>` : "") : a.erledigt
+    z.querySelector(".meta").innerHTML = !a ? (nichts && !nichtsZaehlt(s, f) ? `<span class="spaet">zu spät eingetragen (mehr als 30 min nach Schulschluss), zählt nicht für den PC</span>` : "") : a.erledigt
       ? (a.pruefung && a.pruefung.ok === false ? `<span class="spaet">Foto nicht erkannt: ${esc(a.pruefung.grund || "")}</span>`
          : `erledigt um ${uhrzeit(a.erledigt)}${a.pruefung ? "" : OHNE_KI.includes(a.fach) ? "" : " · Foto wird am PC geprüft"}`)
       : `<span class="bis">bis ${kurzDatum(a.bis)}<input type="date" data-bis="${a.id}" value="${a.bis}" aria-label="Abgabe ändern"></span>`;
@@ -313,7 +314,7 @@ function eintrag(f, wert){
   if (NICHTS.includes(v) || (nichts && v === "nichts auf")){
     if (nichts && !a) return;
     if (s >= REGEL_AB && (s !== iso(new Date()) || nachSchluss()) &&
-        !confirm("„Nichts auf“ zählt nur, wenn du es am selben Tag vor Unterrichtsschluss einträgst. Jetzt zählt es nicht mehr für den PC. Trotzdem eintragen?")){ auffrischen(true); return; }
+        !confirm("„Nichts auf“ zählt nur, wenn du es am selben Tag bis 30 Minuten nach Unterrichtsschluss einträgst. Jetzt zählt es nicht mehr für den PC. Trotzdem eintragen?")){ auffrischen(true); return; }
     const jetzt = new Date().toISOString();
     sicher(() => aendern(`${f}: nichts auf (${s})`, x => { ohneAufgabe(x); x.nichtsAuf[s] = x.nichtsAuf[s] || []; if (!x.nichtsAuf[s].includes(f)) x.nichtsAuf[s].push(f);
       x.nichtsZeit = x.nichtsZeit || {}; x.nichtsZeit[s] = x.nichtsZeit[s] || {}; if (!x.nichtsZeit[s][f]) x.nichtsZeit[s][f] = jetzt; }));
@@ -391,7 +392,7 @@ $("heute").onclick = () => gehe(mitternacht(new Date()));
 $("freiKnopf").onclick = () => {
   const s = iso(tag), frei = daten.frei.includes(s);
   if (!frei && s >= REGEL_AB && nachSchluss() &&
-      !confirm("„Kein Unterricht“ zählt nur, wenn du es während der Schulzeit einträgst (wenn es angekündigt wird). Jetzt zählt es nicht für den PC. Trotzdem eintragen?")) return;
+      !confirm("„Kein Unterricht“ zählt nur, wenn du es während der Schulzeit (bis 30 Minuten nach Schluss) einträgst. Jetzt zählt es nicht für den PC. Trotzdem eintragen?")) return;
   const jetzt = new Date().toISOString();
   sicher(async () => { await aendern(`${s}: ${frei ? "doch Unterricht" : "kein Unterricht"}`, x => {
     x.frei = x.frei.filter(t => t !== s); x.freiZeit = x.freiZeit || {};
